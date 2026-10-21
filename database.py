@@ -18,7 +18,6 @@ BASE_DIR = Path(__file__).resolve().parent
 DATABASE_URL = os.environ.get("DATABASE_URL", f"sqlite:///{BASE_DIR / 'database.db'}")
 
 
-
 def connect_args_for(url: str) -> dict:
     """SQLite 전용 연결 옵션 — 다른 DB 드라이버에 넘기면 모르는 인자라 연결이 실패한다.
 

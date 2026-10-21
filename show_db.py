@@ -6,6 +6,7 @@
 
 import sqlite3
 import sys
+from contextlib import closing
 from pathlib import Path
 
 DB = Path(__file__).resolve().parent / "database.db"
@@ -15,7 +16,7 @@ def main() -> int:
     if not DB.exists():
         print("database.db 가 아직 없다 — 서버(uvicorn main:app)를 한 번 켜면 생긴다.")
         return 1
-    with sqlite3.connect(DB) as conn:
+    with closing(sqlite3.connect(DB)) as conn:  # sqlite3 의 with 는 커밋만 하고 닫지 않는다
         rows = conn.execute(
             "SELECT id, title, author, created_at FROM posts ORDER BY id"
         ).fetchall()

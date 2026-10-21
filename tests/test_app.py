@@ -7,6 +7,7 @@ import re
 import sqlite3
 import unittest
 import uuid
+from contextlib import closing
 
 from tests.helpers import LiveServer
 
@@ -197,7 +198,7 @@ class StorageTest(unittest.TestCase):
     def test_rows_are_in_sqlite_file(self):
         title = _unique("DB 확인")
         post_id = _create(title, author="DB")
-        with sqlite3.connect(server.db_path) as conn:
+        with closing(sqlite3.connect(server.db_path)) as conn:  # with 만으로는 안 닫힌다
             row = conn.execute(
                 "SELECT title, author FROM posts WHERE id = ?", (post_id,)
             ).fetchone()

@@ -17,9 +17,18 @@ BASE_DIR = Path(__file__).resolve().parent
 # 절대경로로 만든다. 테스트는 DATABASE_URL 로 임시 파일을 줘서 내 데이터를 건드리지 않는다.
 DATABASE_URL = os.environ.get("DATABASE_URL", f"sqlite:///{BASE_DIR / 'database.db'}")
 
-# SQLite 는 기본적으로 "만든 스레드에서만 써라"고 막는다. FastAPI 는 def 라우터를
-# 스레드풀에서 돌리므로 이 검사를 끈다(세션은 요청마다 새로 만들어 공유하지 않는다).
-engine = create_engine(DATABASE_URL, connect_args={"check_same_thread": False})
+
+
+def connect_args_for(url: str) -> dict:
+    """SQLite 전용 연결 옵션 — 다른 DB 드라이버에 넘기면 모르는 인자라 연결이 실패한다.
+
+    SQLite 는 기본적으로 "만든 스레드에서만 써라"고 막는다. FastAPI 는 def 라우터를
+    스레드풀에서 돌리므로 이 검사를 끈다(세션은 요청마다 새로 만들어 공유하지 않는다).
+    """
+    return {"check_same_thread": False} if url.startswith("sqlite") else {}
+
+
+engine = create_engine(DATABASE_URL, connect_args=connect_args_for(DATABASE_URL))
 SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
 
 

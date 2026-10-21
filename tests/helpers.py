@@ -54,6 +54,15 @@ class LiveServer:
         self.opener = urllib.request.build_opener(_NoRedirect)
 
     def start(self) -> None:
+        # 어떤 이유로 실패하든 stop() 으로 정리한다 — setUpModule 이 실패하면
+        # tearDownModule 은 불리지 않아 임시 폴더·서버 프로세스가 남기 때문이다.
+        try:
+            self._start()
+        except BaseException:
+            self.stop()
+            raise
+
+    def _start(self) -> None:
         if _port_in_use(self.port):
             raise RuntimeError(f"{self.port} 포트를 이미 누가 쓰고 있다 — TEST_PORT 로 바꿔서 돌린다")
         env = {**os.environ, "DATABASE_URL": f"sqlite:///{self.db_path}"}
@@ -69,7 +78,6 @@ class LiveServer:
             if _port_in_use(self.port):
                 return
             time.sleep(0.1)
-        self.stop()
         raise RuntimeError("서버가 20초 안에 뜨지 않았다")
 
     def stop(self) -> None:

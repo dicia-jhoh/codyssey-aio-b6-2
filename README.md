@@ -74,7 +74,7 @@
    ```
    👀 아래 이름들이 보이면 성공이다(순서·모양은 운영체제마다 조금 다르다).
    ```text
-   database.py  main.py  models  README.md  repositories  requirements.txt
+   database.py  docs  main.py  models  README.md  repositories  requirements.txt
    routers  schemas  services  show_db.py  templates  templating.py  tests
    ```
    🆘 `main.py` 가 안 보이면 다른 폴더에 있는 것이다. 1단계에서 압축 푼 폴더를 다시 끌어다 놓는다.
@@ -162,7 +162,7 @@
     # tests 폴더의 테스트 27개 실행 (Windows 는 python -m unittest discover -s tests)
     python3 -m unittest discover -s tests
     ```
-    👀 마지막에 `OK` 가 나오면 전부 통과다.
+    👀 마지막에 `OK` 가 나오면 전부 통과다(걸린 시간 숫자는 컴퓨터마다 다르다).
     ```text
     ...........................
     ----------------------------------------------------------------------

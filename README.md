@@ -9,7 +9,7 @@
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.156-009688?logo=fastapi&logoColor=white)
 ![SQLAlchemy](https://img.shields.io/badge/SQLAlchemy-2.1%20%C2%B7%20SQLite-D71F00)
 ![Dependencies](https://img.shields.io/badge/Dependencies-5%20packages%20only-6A6A6A)
-![Tests](https://img.shields.io/badge/Tests-27%20passed-2E7D32)
+![Tests](https://img.shields.io/badge/Tests-28%20passed-2E7D32)
 ![Bonus](https://img.shields.io/badge/Bonus-3%2F3-FF385C)
 
 경남 AI/SW 기초 · 데이터베이스와 백엔드
@@ -159,14 +159,14 @@
 
 13. **자동 테스트를 돌린다.** 같은 두 번째 터미널에서 친다.
     ```bash
-    # tests 폴더의 테스트 27개 실행 (Windows 는 python -m unittest discover -s tests)
+    # tests 폴더의 테스트 28개 실행 (Windows 는 python -m unittest discover -s tests)
     python3 -m unittest discover -s tests
     ```
     👀 마지막에 `OK` 가 나오면 전부 통과다(걸린 시간 숫자는 컴퓨터마다 다르다).
     ```text
-    ...........................
+    ............................
     ----------------------------------------------------------------------
-    Ran 27 tests in 0.811s
+    Ran 28 tests in 0.740s
 
     OK
     ```
@@ -231,7 +231,7 @@ INFO:     Finished server process [966487]
 ├── routers/posts.py         # /posts 목록·상세·작성·수정·삭제 (PRG)
 ├── templates/               # base · home · not_found · posts/{list,detail,form}.html
 ├── show_db.py               # database.db 직접 들여다보기(sqlite3 표준 라이브러리)
-├── tests/                   # 실서버 + urllib 테스트 27개
+├── tests/                   # 실서버 + urllib 테스트 28개
 ├── requirements.txt         # fastapi · uvicorn · sqlalchemy · jinja2 · python-multipart
 └── docs/screenshots/        # README 그림
 ```
@@ -402,9 +402,9 @@ sequenceDiagram
 | SQLAlchemy ORM 단일 모델 CRUD 원리 | `class Post(Base)` 의 `Mapped[...]` 칸이 `posts` 테이블 컬럼이 된다. 저장소에서 `db.add(Post(...))` + `commit()` = INSERT, `db.scalars(select(Post).order_by(...))` = SELECT, 객체 속성을 바꾸고 `commit()` = UPDATE(세션이 바뀐 칸을 추적), `db.delete(post)` + `commit()` = DELETE. SQL 을 직접 쓰지 않고 파이썬 객체를 다루면 세션이 SQL 로 바꿔 보낸다. |
 
 ## 🧪 테스트
-> 🧒 사람이 브라우저로 하던 확인을 프로그램이 대신 27번 한다.
+> 🧒 사람이 브라우저로 하던 확인을 프로그램이 대신 28번 한다.
 
-- 실행: `python3 -m unittest discover -s tests -v` (가상환경을 켠 상태로, 프로젝트 폴더에서) → **27개 통과**.
+- 실행: `python3 -m unittest discover -s tests -v` (가상환경을 켠 상태로, 프로젝트 폴더에서) → **28개 통과**.
 - `tests/helpers.py` 의 `LiveServer` 가 **진짜 uvicorn 서버**를 임시 DB·8013 포트로 띄우고, 표준 라이브러리 `urllib` 로 요청한다. 끝나면 서버를 끄고 임시 DB 를 지운다.
 - **FastAPI 의 `TestClient` 를 안 쓴 이유**: `TestClient` 는 `httpx` 패키지가 있어야 돈다. 과제는 의존성을 5개로 제한하므로, 테스트를 위해서라도 6번째 패키지를 들이지 않았다. 대신 실제 서버 + `urllib` 이라 브라우저와 똑같이 HTTP 를 거친다.
 - 303 을 따라가지 않는 opener(`_NoRedirect`)를 써서 **리다이렉트 응답 자체**(상태 코드·`Location`)를 단언한다.
@@ -412,13 +412,14 @@ sequenceDiagram
 | 묶음 | 개수 | 확인하는 것 |
 |---|---:|---|
 | `HomeTest` | 1 | 소개 문장 · 목록/새 글 링크 |
-| `CrudTest` | 7 | 등록 303 · 상세 전체 필드와 버튼 · 목록 · F5 중복 없음 · 수정 · 삭제(POST만) · 폼 구성 |
+| `CrudTest` | 8 | 등록 303 · 상세 전체 필드와 버튼 · 목록 · F5 중복 없음 · 수정 · 삭제(POST만) · 폼 구성 |
 | `NotFoundTest` | 2 | 없는 번호 4경로 · 없는 주소 → 같은 안내 화면(404) |
 | `ValidationTest` | 4 | 빈칸·빠진 칸·너무 긴 제목 → 저장 안 됨 + 안내, 수정 실패 시 원래 값 유지 |
 | `SearchTest` | 2 | 제목·내용 검색 · `%` 글자 그대로 |
 | `StorageTest` | 2 | SQLite 파일에 실제 행 · HTML 이스케이프 |
 | `ConnectArgsTest` | 2 | SQLite 전용 연결 옵션(OCR 지적 재현) |
 | `StructureTest` | 6 | 필수 폴더 · 의존성 5개만 · import 화이트리스트 · 레이어 경계 |
+| `LiveServerCleanupTest` | 1 | 테스트 서버 시작 실패 시 임시 폴더 정리(OCR 지적 재현) |
 
 ## 🤔 이렇게 해석했다
 원문이 정하지 않은 부분은 이렇게 정했다.
@@ -436,6 +437,7 @@ sequenceDiagram
 | 회차 | 범위 | 지적 | 처리 |
 |---|---|---:|---|
 | 1 | 뼈대 커밋 → 라우터·템플릿 커밋(핵심 CRUD 동작) | 1 | **반영** — `check_same_thread` 는 SQLite 전용 옵션인데 `DATABASE_URL` 을 다른 DB 로 바꾸면 드라이버 `connect()` 로 새서 연결이 실패한다. 모르는 인자를 거부하는 스텁 드라이버로 재현(`TypeError … check_same_thread`) → `connect_args_for(url)` 로 SQLite 일 때만 넘기게 고치고 `tests/test_database.py` 로 고정 |
+| 2 | 1회 이후 → README 커밋(테스트·show_db·OCR 1 수정) | 1 | **반영** — 테스트 서버가 포트 충돌 등으로 시작에 실패하면 임시 폴더가 남는다(`setUpModule` 실패 시 `tearDownModule` 이 안 불린다). 빈 포트를 미리 차지해 재현(`tmpdir left behind: True`) → `start()` 가 실패하면 `stop()` 으로 정리하게 고치고 `tests/test_helpers.py` 로 고정 |
 
 ## 📖 용어 사전
 쉬운 말 순서로 적었다. 모르는 말이 나오면 여기서 찾는다.

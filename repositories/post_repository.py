@@ -15,7 +15,7 @@ class PostRepository:
     def __init__(self, db: Session) -> None:
         self.db = db
 
-    def list(self, keyword: str | None = None) -> list[Post]:
+    def list(self, keyword: str | None = None, limit: int | None = None) -> list[Post]:
         """최신 글이 위로. keyword 가 있으면 제목이나 내용에 그 글자가 들어간 글만(LIKE)."""
         stmt = select(Post).order_by(Post.id.desc())
         if keyword:
@@ -26,6 +26,8 @@ class PostRepository:
                     Post.content.contains(keyword, autoescape=True),
                 )
             )
+        if limit is not None:
+            stmt = stmt.limit(limit)
         return list(self.db.scalars(stmt))
 
     def get(self, post_id: int) -> Post | None:

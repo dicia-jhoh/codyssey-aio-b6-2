@@ -40,6 +40,9 @@ class PostService:
         keyword = (keyword or "").strip() or None
         return [PostOut.model_validate(p) for p in self.repo.list(keyword)]
 
+    def recent_posts(self, limit: int = 3) -> list[PostOut]:
+        return [PostOut.model_validate(p) for p in self.repo.list(limit=limit)]
+
     def get_post(self, post_id: int) -> PostOut:
         return PostOut.model_validate(self._get_or_raise(post_id))
 

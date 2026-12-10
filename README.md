@@ -351,6 +351,44 @@ sequenceDiagram
   덕분에 세션이 닫힌 뒤 ORM 속성을 읽다 터지는 일이 없고, 템플릿이 볼 수 있는 칸이 `PostOut` 에 적힌 6개로 고정된다.
 - 서비스 조립은 `get_post_service(db = Depends(get_db))` — 요청마다 세션 → 저장소 → 서비스를 새로 만든다.
 
+### 8-1. 레이어를 나누지 않으면 무엇이 불편한가
+
+이 앱은 나눴기 때문에 아래 문제가 생기지 않는다. 나누지 않은 판(라우터 함수 안에 SQL·검증·화면이 전부 들어 있는 판)에서 어떤 일이 생기는지 표로 정리했다.
+
+| 안 나눴을 때 생기는 일 | 이 앱에서 막는 것 | 근거 |
+|---|---|---|
+| **고칠 곳이 여러 개** — 글의 규칙(제목 100자)이 바뀌면 등록·수정 화면마다 검증을 따로 고쳐야 한다 | 규칙은 `PostService` 의 한곳에만 있다 | `services/post_service.py` 의 `PostValidationError` |
+| **테스트가 어렵다** — 화면 응답과 SQL 이 한 함수에 섞여 있으면 DB 없이는 규칙만 시험할 수 없다 | 서비스는 저장소만 알므로 가짜 저장소로 규칙만 시험할 수 있다 | `test_services_do_not_render_html` |
+| **저장 방식을 바꾸기 어렵다** — SQLite 를 다른 DB 로 바꾸려면 화면 코드까지 뒤져야 한다 | 쿼리는 `PostRepository` 에만 있다 | `test_only_repositories_build_queries` |
+| **템플릿이 DB 객체를 본다** — 세션이 닫힌 뒤 속성을 읽다 터지고, 템플릿이 모든 열을 보여 준다 | 라우터는 `PostOut` 만 템플릿에 넘긴다 | `test_routers_never_touch_sqlalchemy` |
+| **역할 파악** — 「이 코드가 요청 처리인지 DB 작업인지」를 파일만 보고 알 수 없다 | `routers/`·`services/`·`repositories/` 로 폴더가 역할이다 | `test_required_folders_exist` |
+
+### 8-2. 모델에 관계(연관관계)를 추가하는 방법
+
+이 미션의 모델(`models/post.py`)은 **다른 모델과의 관계를 두지 않는다**(과제 제약: 연관관계는 다음 미션 B6-3). 여기에 관계를 더하려면 아래 순서를 따른다. 다음 미션에서 할 일이다.
+
+1. **부모 표를 먼저 만든다.** 예로 회원 `Member` 모델을 `models/member.py` 에 만들고 `Base` 를 상속받게 한다(지금의 `Post` 와 같은 방식).
+2. **자식 표에 외래 키 열을 더한다.** `posts.member_id` 처럼 `ForeignKey("members.id")` 를 건 열을 `Post` 에 넣는다.
+3. **양쪽에 `relationship` 을 건다.** `Post.member = relationship("Member")`, `Member.posts = relationship("Post", back_populates="member")` 처럼 서로를 가리킨다. 그래야 `post.member.name` 으로 읽힌다.
+4. **마이그레이션** — 이미 있는 DB 에 열을 더하는 일이다. SQLAlchemy 의 `Base.metadata.create_all()` 은 **새 표는 만들지만 이미 있는 표에 열을 더하지 않는다**. 그래서 둘 중 하나를 한다.
+   - 개발 중인 DB 면 `database.db` 를 지우고 서버를 다시 켠다(`main.py` 의 `Base.metadata.create_all(bind=engine)` 이 서버를 켤 때 표를 만든다).
+   - 데이터를 지키려면 직접 SQL 을 쓴다: `ALTER TABLE posts ADD COLUMN member_id INTEGER REFERENCES members(id);`. SQLite 는 이미 만든 열에 제약을 붙이는 `ALTER` 가 안 되므로 외래 키는 `CREATE TABLE` 때 선언해야 한다.
+5. **`PostOut`·`PostRepository`·서비스를 함께 고친다.** 관계를 읽는 쪽은 저장소(`selectinload(Post.member)` 로 N+1 을 피한다)고, 화면에 보일 칸은 `schemas/post.py` 의 `PostOut` 에 더한다.
+
+### 8-3. SSR 에서 REST 로 바꾸면 무엇이 달라지나
+
+지금은 서버가 HTML 을 만들어 준다(SSR). 브라우저가 JSON 을 받아 화면을 그리는 방식(REST API + 프런트엔드)으로 바꾸면 **바뀌는 쪽과 그대로인 쪽**이 갈린다.
+
+| 층 | REST 로 바꿀 때 | 이유 |
+|---|---|---|
+| 라우터 `routers/posts.py` | **바뀐다.** `TemplateResponse`·`RedirectResponse` 대신 `JSONResponse` 를 돌려주고, `GET /posts/{id}` 는 `PostOut` 을 JSON 으로 응답한다. PRG 의 303 Redirect 는 쓰지 않는다(요청이 폼 제출이 아니라 API 호출이라 새로고침 중복 문제가 없다) | 요청·응답의 모양만 이 층이 정한다 |
+| 템플릿 `templates/` | **없어진다.** 화면은 프런트엔드(React 등)가 그린다 | 서버가 HTML 을 만들지 않는다 |
+| 서비스 `services/post_service.py` | **그대로다.** `PostIn` 검증과 `PostNotFoundError` 는 요청 방식과 무관하다 | 화면을 모르고 규칙만 안다 |
+| 저장소 `repositories/post_repository.py` | **그대로다** | DB 접근은 요청 방식과 무관하다 |
+| 스키마 `schemas/post.py` | 이름만 바뀐다. `PostOut` 은 그대로 JSON 응답이 된다 | 이미 JSON 이 될 수 있는 Pydantic 모델이다 |
+
+바꾼 뒤에도 지금의 구조 테스트 셋(`test_services_do_not_render_html`·`test_only_repositories_build_queries`)은 그대로 통과해야 한다. 라우터만 고치기 때문이다.
+
 ## 9. SQLite + SQLAlchemy 기반 저장
 > 🧒 글은 파이썬 리스트가 아니라 `database.db` 파일에 저장된다. 서버를 껐다 켜도 남고, [따라 하기](#-따라-하기) 12단계처럼 직접 열어 볼 수 있다.
 
